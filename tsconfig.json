@@ -16,5 +16,6 @@
     "types": ["vite/client", "node"],
     "paths": { "@core/*": ["./core/src/*"] }
   },
-  "include": ["app/src", "core/src", "tests", "tools", "vite.config.ts"]
+  "include": ["app/src", "core/src", "tests", "tools", "vite.config.ts"],
+  "exclude": ["tools/_scratch", "node_modules", "dist", "out"]
 }
