@@ -50,7 +50,7 @@ export function makeScanVideo(path = 'out/fake/scan.mjpeg', perTurn = 120, repea
   const bufs: Buffer[] = [];
   const total = 2 * perTurn;
   for (let i = 0; i < total; i++) {
-    const turnFrac = (i % perTurn) / perTurn, el = 32 + 38 * (i / total);
+    const turnFrac = (i % perTurn) / perTurn, el = 18 + 44 * (i / total);
     const az = 90 - turnFrac * 360, theta = (turnFrac * 360 * Math.PI) / 180;
     const eye = orbitEye(az, el, 260, [0, 0, 12]);
     const pose = lookAtPose(eye, [0, 0, 12]);

@@ -20,13 +20,13 @@ export const TIPS: { title: string; items: string[] }[] = [
   ] },
   { title: 'Prise de vue', items: [
     'Trépied ou appui stable. Distance : la planche entière dans l’image, la pièce la plus grande possible. Évitez le zoom numérique.',
-    'Podium (plateau tournant) : tournez doucement et régulièrement, environ 15 à 20 °/s (un tour en 20 s), sans à-coups. Faites 3 tours à des hauteurs différentes (≈ 25°, 45°, 65° au-dessus du plan).',
+    'Podium (plateau tournant) : tournez doucement et régulièrement, environ 15 à 20 °/s (un tour en 20 s), sans à-coups. Faites 3 tours à des hauteurs différentes (≈ 15–20°, 40° et 65° au-dessus du plan). Le tour bas est le plus important pour la hauteur de la pièce.',
     'Main levée : tournez autour de la planche à vitesse modérée, en gardant au moins 3 repères visibles, et variez la hauteur (bas, moyen, haut).',
     'Verrouillez la mise au point, l’exposition et la balance des blancs (bouton « Verrouiller »), sinon l’image « respire » et la netteté varie.',
     'Visez 30 à 60 images nettes bien réparties. Le jauge « dôme » indique ce qui manque.',
   ] },
   { title: 'Précision attendue', items: [
-    'La hauteur d’une pièce plate dessus est surestimée (les vues rasantes sont limitées) : prenez des vues à 60–80° d’élévation pour réduire l’écart.',
+    'Le dessus d’une pièce plate est surestimé d’environ la demi-largeur × tan(élévation la plus basse) : plus le tour bas est rasant (15–20°), plus la hauteur est juste.',
     'Mesurez toujours une cote connue avec le « Test de précision » (outils) et corrigez l’échelle au besoin dans la visionneuse.',
   ] },
 ];

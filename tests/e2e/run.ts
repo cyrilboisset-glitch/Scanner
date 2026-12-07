@@ -103,7 +103,7 @@ async function main() {
       const { ctx, page, errors } = await launch('out/fake/scan.mjpeg', profile);
       try {
         await go(page, 'reglages');
-        await page.getByLabel(/Zone centrale colorée/).check();
+        await check('réglage « zone colorée »', async () => { await page.getByLabel(/Zone centrale colorée/).check({ timeout: 8000 }); }, page);
         await go(page, 'capture');
         await btn(page, /Démarrer la caméra/).click();
         await check('étalonnage exact reconnu pour 640×480 vidéo', async () => { await page.getByText(/Étalonnage : 640×480 \(vidéo\)/).waitFor({ timeout: 20000 }); }, page);
@@ -125,18 +125,131 @@ async function main() {
         await page.waitForURL(/#\/resultat\//); await page.locator('.viewer canvas').waitFor();
         let stl: Buffer = Buffer.alloc(0);
         await check('export STL binaire', async () => { await page.selectOption('select[aria-label="Format"]', 'stl'); stl = await download(page, () => btn(page, /Exporter \/ partager/).click()); if (stl.length < 1000) throw new Error('STL trop petit'); }, page);
-        await check('STL : étanche, cote horizontale 30 mm ± 1,5, hauteur plausible', async () => {
+        await check('STL : étanche, cote horizontale 30 mm ± 1,5, hauteur 29–40 mm (surestimation connue du dessus)', async () => {
           const i = stlInfo(stl);
           results.captureScan = { footprint: [i.fp.length, i.fp.width], height: i.fp.height, watertight: i.health.watertight, triangles: i.health.triangles, volumeMm3: Math.abs(meshVolume(i.m)) };
           if (!i.health.watertight) throw new Error('non étanche');
           if (Math.abs(i.fp.length - 30) > 1.5 || Math.abs(i.fp.width - 30) > 1.5) throw new Error(`empreinte ${i.fp.length.toFixed(2)}×${i.fp.width.toFixed(2)}`);
-          if (i.fp.height < 25 || i.fp.height > 38) throw new Error('hauteur ' + i.fp.height.toFixed(1));
+          if (i.fp.height < 29 || i.fp.height > 40) throw new Error('hauteur ' + i.fp.height.toFixed(1));
         });
         await check('aucune erreur console', async () => { if (errors.length) throw new Error(errors.join(' | ')); });
       } finally { await ctx.close(); }
     }
+
+    if (want('photos')) {
+      console.log('\n[3] Import de photos → traitement');
+      const board = makeRingBoard(); const Kt = fakeTrueIntrinsics();
+      const a = 0.5;
+      const cube = transformMesh(boxMesh(30, 30, 30), (p) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a), p[2]]);
+      const dir = 'out/fake/photos'; mkdirSync(dir, { recursive: true });
+      const files: { name: string; mimeType: string; buffer: Buffer }[] = [];
+      const frames = makeSyntheticScan({ board, mesh: cube, K: Kt, speckle: 0.25, distort: true, shadows: false, scene: { zoneTint: ZONE_TINT, speckleScale: 1.8 }, turns: [15, 40, 65].map((elevation) => ({ elevation, frames: 12 })), distance: 260, targetZ: 12, ss: 2 });
+      frames.forEach((f, i) => { const d = Buffer.alloc(f.width * f.height * 4); for (let p = 0; p < f.width * f.height; p++) { d[4 * p] = f.rgb[3 * p]; d[4 * p + 1] = f.rgb[3 * p + 1]; d[4 * p + 2] = f.rgb[3 * p + 2]; d[4 * p + 3] = 255; } files.push({ name: `photo-${String(i).padStart(3, '0')}.jpg`, mimeType: 'image/jpeg', buffer: Buffer.from(jpeg.encode({ data: d, width: f.width, height: f.height }, 90).data) }); });
+      const { ctx, page, errors } = await launch(null, 'out/e2e/profile-photos');
+      try {
+        await go(page, 'accueil');
+        // étalonnage « photo » 640×480 injecté (vérité de la simulation) : l'import photo ne passe pas par la caméra
+        await setIDB(page, 'calib/640x480-photo', { key: '640x480-photo', width: FAKE_W, height: FAKE_H, mode: 'photo', K: Kt, rms: 0.1, views: 20, date: Date.now(), device: 'simulation' });
+        await go(page, 'import');
+        await page.getByLabel(/zone centrale de la planche est colorée|La planche a une zone centrale colorée/).check();
+        const [chooser] = await Promise.all([page.waitForEvent('filechooser'), btn(page, /Choisir des photos/).click()]);
+        await chooser.setFiles(files);
+        await page.getByRole('button', { name: 'OK' }).click();
+        await check('import de 36 photos → page de traitement', async () => { await page.waitForURL(/#\/traitement\//, { timeout: 60000 }); await page.getByText(/Étalonnage exact/).waitFor({ timeout: 15000 }); }, page);
+        await page.selectOption('select[aria-label="Qualité"]', 'standard');
+        const t0 = Date.now();
+        await btn(page, /Lancer le traitement/).click();
+        await check('reconstruction (qualité standard)', async () => { await page.getByRole('heading', { name: 'Résultat' }).waitFor({ timeout: 400000 }); results.photosSeconds = (Date.now() - t0) / 1000; }, page);
+        await page.getByRole('link', { name: /Voir, éditer, exporter/ }).click();
+        await page.locator('.viewer canvas').waitFor();
+        let stl: Buffer = Buffer.alloc(0);
+        await check('export STL', async () => { stl = await download(page, () => btn(page, /Exporter \/ partager/).click()); }, page);
+        await check('cube : cotes horizontales ± 1 mm, étanche', async () => {
+          const i = stlInfo(stl);
+          results.photos = { footprint: [+i.fp.length.toFixed(2), +i.fp.width.toFixed(2)], height: +i.fp.height.toFixed(2), watertight: i.health.watertight, triangles: i.health.triangles, seconds: results.photosSeconds };
+          if (!i.health.watertight) throw new Error('non étanche');
+          if (Math.abs(i.fp.length - 30) > 1 || Math.abs(i.fp.width - 30) > 1) throw new Error(`empreinte ${i.fp.length.toFixed(2)}×${i.fp.width.toFixed(2)}`);
+          if (i.fp.height < 29 || i.fp.height > 37) throw new Error('hauteur ' + i.fp.height.toFixed(2));
+        });
+
+        // ── édition dans la visionneuse ──
+        const readout = async () => (await page.locator('.viewer .vlabel').innerText()).replace(/\s+/g, ' ');
+        const z0 = num((/× ([\d,]+) mm/.exec(await readout()) ?? [])[1] ?? 'NaN');
+        await check('coupe plane Z (garder en dessous de 20 mm) puis annuler', async () => {
+          await page.locator('summary', { hasText: 'Coupe plane' }).click();
+          await page.locator('input[aria-label="Position de la coupe (mm)"]').fill('20');
+          await page.selectOption('select[aria-label="Côté conservé"]', '-1');
+          await btn(page, /^Couper$/).click();
+          await page.waitForFunction(() => /× 20,0 mm/.test(document.querySelector('.viewer .vlabel')?.textContent ?? ''), null, { timeout: 15000 });
+          await btn(page, /Annuler/).click();
+          await page.waitForFunction((z) => new RegExp(`× ${z} mm`).test(document.querySelector('.viewer .vlabel')?.textContent ?? ''), z0.toFixed(1).replace('.', ','), { timeout: 15000 });
+        }, page);
+        await check('jeu +0,2 mm : le volume augmente et le maillage reste valide', async () => {
+          await page.locator('summary', { hasText: 'Jeu / tolérance' }).click();
+          const volBefore = num((/Volume\s+([\d\s,]+) cm³/.exec(await text(page)) ?? [])[1] ?? 'NaN');
+          await btn(page, /Appliquer le jeu/).click();
+          await page.waitForFunction((v) => { const m = /Volume\s+([\d\s,]+) cm³/.exec(document.querySelector('main')?.innerText ?? ''); return !!m && parseFloat(m[1].replace(/\s/g, '').replace(',', '.')) > v; }, volBefore, { timeout: 15000 });
+          if (!/prêt à imprimer/.test(await text(page))) throw new Error('maillage non valide après jeu');
+        }, page);
+        await check('miroir + fusion, orientation, trou (point choisi sur la pièce)', async () => {
+          await page.locator('summary', { hasText: 'Miroir' }).click();
+          await page.getByLabel(/Fusionner avec l.original/).check();
+          await btn(page, /Appliquer le miroir/).click(); await page.waitForTimeout(800);
+          await btn(page, /Orienter pour l.impression/).click(); await page.waitForTimeout(800);
+          await page.locator('summary', { hasText: 'Trou cylindrique' }).click();
+          await btn(page, /Choisir le point du trou/).click();
+          const box = (await page.locator('.viewer canvas').boundingBox())!;
+          await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+          await page.getByText(/Point choisi/).waitFor({ timeout: 5000 });
+          await btn(page, /^Percer$/).click(); await page.waitForTimeout(800);
+          if (!/prêt à imprimer/.test(await text(page))) throw new Error('maillage non valide après édition');
+        }, page);
+        await check('aucune erreur console', async () => { if (errors.length) throw new Error(errors.join(' | ')); });
+      } finally { await ctx.close(); }
+    }
+
+    if (want('tools')) {
+      console.log('\n[4] Outils : pièces de test, convertisseur, bibliothèque, hors ligne');
+      const { ctx, page, errors } = await launch(null, 'out/e2e/profile-tools');
+      try {
+        await go(page, 'pieces-test');
+        await page.getByText('Cube de test 30 mm').waitFor({ timeout: 20000 });
+        await check('cube de test : STL 30 × 30 × 30 mm étanche', async () => { const b = await download(page, () => btn(page, /Télécharger STL/).first().click()); const i = stlInfo(b); if (!i.health.watertight || i.size.some((v) => Math.abs(v - 30) > 1e-3)) throw new Error(JSON.stringify(i.size)); });
+        await check('cylindre étagé : Ø40 × 30, étanche, avec trous', async () => { const b = await download(page, () => btn(page, /Télécharger STL/).nth(1).click()); const i = stlInfo(b); if (!i.health.watertight || Math.abs(i.size[0] - 40) > 0.05 || Math.abs(i.size[2] - 30) > 1e-3 || i.health.genus !== 1) throw new Error(JSON.stringify([i.size, i.health.genus])); });
+        await go(page, 'convertisseur');
+        await check('convertisseur : OBJ en cm → STL en mm (20 mm)', async () => {
+          const v = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
+          const f = [[1, 3, 2], [1, 4, 3], [5, 6, 7], [5, 7, 8], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 4, 8], [3, 8, 7], [4, 1, 5], [4, 5, 8]];
+          const obj = v.map((p) => `v ${p.join(' ')}`).concat(f.map((t) => `f ${t.join(' ')}`)).join('\n');
+          const [chooser] = await Promise.all([page.waitForEvent('filechooser'), btn(page, /Choisir un fichier/).click()]);
+          await chooser.setFiles({ name: 'boite.obj', mimeType: 'text/plain', buffer: Buffer.from(obj) });
+          await page.selectOption('select[aria-label="Unité du fichier"]', 'cm');
+          await btn(page, /^Convertir$/).click();
+          const b = await download(page, () => btn(page, /Exporter en STL/).click());
+          const i = stlInfo(b); if (!i.health.watertight || i.size.some((x) => Math.abs(x - 20) > 1e-3)) throw new Error(JSON.stringify(i.size));
+        }, page);
+        await check('bibliothèque : import d’un modèle puis paquet de capture', async () => {
+          await go(page, 'bibliotheque');
+          const [chooser] = await Promise.all([page.waitForEvent('filechooser'), btn(page, /Importer un modèle 3D/).click()]);
+          const ascii = 'solid t\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 10 0 0\nvertex 0 10 0\nendloop\nendfacet\nendsolid t\n';
+          await chooser.setFiles({ name: 'triangle.stl', mimeType: 'model/stl', buffer: Buffer.from(ascii) });
+          await page.getByText('triangle', { exact: true }).waitFor({ timeout: 10000 });
+        }, page);
+        await check('hors ligne : l’application se recharge sans réseau (service worker)', async () => {
+          await go(page, 'accueil'); await page.waitForTimeout(1500);
+          await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
+          await ctx.setOffline(true);
+          await page.reload(); await page.waitForTimeout(800);
+          if (!/Étalonner la caméra/.test(await text(page))) throw new Error('page non servie hors ligne');
+          await go(page, 'outils'); await page.getByText(/Convertisseur de fichiers 3D/).waitFor({ timeout: 5000 });
+          await go(page, 'pieces-test'); await page.getByText('Cube de test 30 mm').waitFor({ timeout: 15000 });
+          await ctx.setOffline(false);
+        }, page);
+        await check('aucune erreur console', async () => { if (errors.length) throw new Error(errors.join(' | ')); });
+      } finally { await ctx.close(); }
+    }
   } finally { srv.kill(); }
-  writeFileSync('out/e2e/results.json', JSON.stringify(results, null, 2));
-  void FAKE_W; void FAKE_H; void makeRingBoard; void makeSyntheticScan; void boxMesh; void transformMesh; void ZONE_TINT; void jpeg; void setIDB;
-}
+  const prev = existsSync('out/e2e/results.json') ? JSON.parse(readFileSync('out/e2e/results.json', 'utf8')) : {};
+  writeFileSync('out/e2e/results.json', JSON.stringify({ ...prev, ...results }, null, 2));
+  }
 main().then(() => { console.log(failures.length ? `\n${failures.length} échec(s)` : '\nTous les contrôles e2e sont passés.'); process.exit(failures.length ? 1 : 0); }).catch((e) => { console.error('\nÉCHEC e2e :', (e as Error).message); process.exit(1); });
