@@ -104,7 +104,7 @@ export default async function calibration(): Promise<Mounted> {
     const now = performance.now();
     if (moved > 0.006) stableSince = now;
     const feat = feature({ ids: res.charuco!.ids, board: res.charuco!.board, image: res.charuco!.image.map((v) => v * sc) }, cv.cam.width, cv.cam.height);
-    const novel = feat ? views.every((v) => dist(v.feat, feat) > 0.16) : false;
+    const novel = feat ? views.every((v) => dist(v.feat, feat) > 0.12) : false;
     const stable = now - stableSince > 450;
     if (views.length >= MAX_VIEWS) { frameMsg('25 vues : calculez l’étalonnage'); return; }
     if (!novel) { frameMsg(views.length ? 'Déjà prise : inclinez la mire, changez la distance ou déplacez-la vers un coin' : 'Immobilisez la mire'); return; }

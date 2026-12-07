@@ -18,7 +18,7 @@ export class TriBVH {
     for (let i = 0; i < nT; i++) for (let k = 0; k < 3; k++) cen[3 * i + k] = (P[3 * T[3 * i] + k] + P[3 * T[3 * i + 1] + k] + P[3 * T[3 * i + 2] + k]) / 3;
     const build = (s: number, e: number): number => {
       const id = this.nNodes++;
-      let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+      const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
       for (let i = s; i < e; i++) {
         const t = this.order[i];
         for (let v = 0; v < 3; v++) for (let k = 0; k < 3; k++) { const c = P[3 * T[3 * t + v] + k]; if (c < mn[k]) mn[k] = c; if (c > mx[k]) mx[k] = c; }

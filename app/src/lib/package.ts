@@ -1,5 +1,5 @@
 import { zipRead, zipStore } from '@core/io/zip';
-import { scans, sessions, uid, type SessionRecord } from './storage';
+import { sessions, uid, type SessionRecord } from './storage';
 
 /** Paquet de capture : session.json + frames/*.jpg (+ backup.webm) dans un ZIP (sans compression). */
 export async function exportCapturePackage(id: string): Promise<{ name: string; data: Uint8Array }> {
@@ -21,4 +21,3 @@ export async function importCapturePackage(bytes: Uint8Array): Promise<string> {
   await sessions.put(rec);
   return id;
 }
-export { scans };

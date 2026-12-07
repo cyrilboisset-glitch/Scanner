@@ -2,7 +2,7 @@ import type { TriMesh } from './mesh';
 import { boundingBox } from './mesh';
 
 /** Accès à manifold-3d (WASM) : le module est injecté par l'application / les tests. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 export type ManifoldModule = any;
 let wasm: ManifoldModule | null = null;
 

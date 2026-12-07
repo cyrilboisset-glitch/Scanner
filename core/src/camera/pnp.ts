@@ -51,7 +51,7 @@ export function solvePlanarPose(K: Intrinsics, c: PlanarCorrespondences, opts: {
   let x: Float64Array = new Float64Array([...rodriguesInv(p0.R), ...p0.t]);
   const mask = new Uint8Array(n).fill(1);
   const huber = opts.huber ?? 1.5;
-  let maxReject = opts.maxReject ?? 3;
+  const maxReject = opts.maxReject ?? 3;
   for (let round = 0; round <= maxReject; round++) {
     const res = levenbergMarquardt((p) => residuals(K, c, p, mask), x, { huber, maxIter: 40, scale: [1e-3, 1e-3, 1e-3, 0.1, 0.1, 0.1] });
     x = res.x;

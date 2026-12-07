@@ -204,7 +204,7 @@ export function segmentView(view: SegView, board: Board, params: SegParams, ctx:
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (allowed[y * w + x]) inIdx.push(y * w + x);
   const dB = new Float32Array(w * h);
   for (const p of inIdx) dB[p] = nll(gB, p);
-  let fgIdx = inIdx.filter((p) => dB[p] > tau && !anyMarkers[p]);
+  const fgIdx = inIdx.filter((p) => dB[p] > tau && !anyMarkers[p]);
   let fgSamp: Float32Array;
   if (ctx.fgSamples && ctx.fgSamples.length >= 300) fgSamp = ctx.fgSamples;
   else if (fgIdx.length >= 150) fgSamp = collect(rgb, fgIdx, 9000, rnd);

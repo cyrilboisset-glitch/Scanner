@@ -18,7 +18,7 @@ export function fitGMM(samples: Float32Array | Float64Array, k = 5, iters = 10, 
   k = Math.max(1, Math.min(k, Math.floor(n / 20) || 1));
   // k-means++
   const cent = new Float64Array(k * 3);
-  let first = Math.floor(rnd() * n);
+  const first = Math.floor(rnd() * n);
   for (let c = 0; c < 3; c++) cent[c] = samples[3 * first + c];
   const d2 = new Float64Array(n).fill(Infinity);
   for (let j = 1; j < k; j++) {

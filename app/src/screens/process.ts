@@ -162,5 +162,5 @@ export default async function processScreen(ctx: Ctx): Promise<Mounted> {
     h('div', { class: 'row' }, h('a', { class: 'btn ghost', href: '#/bibliotheque' }, 'Bibliothèque'),
       button('Renommer', async () => { const n = await promptDialog('Renommer', 'Nouveau nom :', session.name); if (n) { session.name = n; await sessions.put(session as SessionRecord); ctx.setTitle(n); } }, 'ghost')));
   if (scanId) { const sc = await scans.get(scanId); if (sc) out.append(h('div', { class: 'card okc' }, `Un scan existe déjà pour cette capture (${fmt(sc.dims[0], 1)} × ${fmt(sc.dims[1], 1)} × ${fmt(sc.dims[2], 1)} mm). `, h('a', { href: `#/resultat/${sc.id}` }, 'Ouvrir'))); }
-  return { el, destroy() { heavyWorker.call('free', {}); heavyWorker.terminate(); } };
+  return { el, destroy() { heavyWorker.terminate(); } };
 }

@@ -7,6 +7,11 @@ async function extractVideoFrames(file: File, count: number, onProgress: (f: num
   const v = h('video', { muted: true, playsInline: true, preload: 'auto', src: url }) as HTMLVideoElement;
   try {
     await new Promise<void>((res, rej) => { v.onloadeddata = () => res(); v.onerror = () => rej(new Error('Vidéo illisible : ce format n’est pas pris en charge par le navigateur (essayez MP4/H.264 ou WebM).')); });
+    // WebM produit par MediaRecorder : durée annoncée infinie → on force le calcul en cherchant très loin
+    if (!Number.isFinite(v.duration)) {
+      await new Promise<void>((res) => { const done = () => { v.removeEventListener('timeupdate', done); res(); }; v.addEventListener('timeupdate', done); v.currentTime = 1e9; });
+      v.currentTime = 0;
+    }
     const dur = v.duration;
     if (!Number.isFinite(dur) || dur <= 0) throw new Error('Durée de la vidéo inconnue.');
     const w = v.videoWidth, hh = v.videoHeight;

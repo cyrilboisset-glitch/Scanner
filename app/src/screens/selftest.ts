@@ -22,7 +22,7 @@ export default async function selftest(): Promise<Mounted> {
       : [...TEST_STEPPED.slices.map((s) => ({ label: `Diamètre à z = ${s.z} mm`, nominal: s.d })), { label: 'Hauteur totale', nominal: TEST_STEPPED.height }];
     rows = defs.map((d) => ({ ...d, caliper: null, scan: null }));
     inputs.replaceChildren(h('p', { class: 'muted' }, 'Mesurez la pièce imprimée au pied à coulisse (en laissant vide, la cote théorique est utilisée).'),
-      ...defs.map((d, i) => { const inp = h('input', { type: 'number', step: '0.01', class: 'input', placeholder: `${fmt(d.nominal, 2)} (théorique)`, inputMode: 'decimal', 'aria-label': d.label }) as HTMLInputElement; fields.push(inp); return h('label', { class: 'field' }, d.label + ' — mesurée', inp); }));
+      ...defs.map((d) => { const inp = h('input', { type: 'number', step: '0.01', class: 'input', placeholder: `${fmt(d.nominal, 2)} (théorique)`, inputMode: 'decimal', 'aria-label': d.label }) as HTMLInputElement; fields.push(inp); return h('label', { class: 'field' }, d.label + ' — mesurée', inp); }));
   }
   kind.addEventListener('change', build); build();
 
