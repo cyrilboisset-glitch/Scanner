@@ -234,7 +234,7 @@ export function render(scene: RenderScene, o: RenderOptions): RenderResult {
   }
   // ---- sous-échantillonnage ----
   const w0 = K.width, h0 = K.height;
-  let out = new Float32Array(w0 * h0 * 3);
+  let out: Float32Array = new Float32Array(w0 * h0 * 3);
   const mask = new Uint8Array(w0 * h0), depth = new Float32Array(w0 * h0);
   const inv = 1 / (ss * ss);
   for (let y = 0; y < h0; y++) for (let x = 0; x < w0; x++) {

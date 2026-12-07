@@ -32,18 +32,30 @@ function scalePage(title: string, extra: string[]): PdfPage {
 }
 
 /** PDF A4 : page 1 = planche (échelle exacte), page 2 = contrôle d'échelle. */
-export function makeBoardPdf(board: Board, quads = boardBlackQuads(board)): Uint8Array {
+export interface PdfOptions {
+  /** couleur de la zone libre (RVB 0..1) pour faciliter le détourage ; null = blanc */
+  tint?: [number, number, number] | null;
+}
+
+export function makeBoardPdf(board: Board, opts: PdfOptions = {}, quads = boardBlackQuads(board)): Uint8Array {
   const page = new PdfPage(A4W, A4H);
   const cx = A4W / 2;
   let cy = A4H / 2;
   // transformation mm planche → page
   const T = (q: number[]) => q.map((v, i) => (i % 2 === 0 ? v + cx : v + cy));
   page.fillGray(0); page.strokeGray(0);
+  if (opts.tint && board.kind !== 'charuco') {
+    const [r, g, b] = opts.tint;
+    page.fillRGB(r, g, b);
+    if (board.zone.shape === 'disc') { page.circle(cx, board.kind === 'ring' ? 175 : cy, board.zone.radius, 'f'); }
+    else page.rect(cx - board.zone.hx, cy - board.zone.hy, 2 * board.zone.hx, 2 * board.zone.hy, 'f');
+    page.fillGray(0);
+  }
   if (board.kind === 'ring') {
     cy = 175;
     page.text(15, 281, 'Planche de repères podium — Scanner 3D', 15, true);
     page.text(15, 274, 'Imprimer à 100 % (taille réelle), sur papier blanc mat. Découper le disque (trait pointillé), le coller au centre du plateau.', 8.5);
-    page.text(15, 269, 'Centrer la pièce sur la croix. Garder la zone centrale libre (cercle gris = Ø90 mm).', 8.5);
+    page.text(15, 269, 'Centrer la pièce sur la croix. Garder la zone centrale libre (cercle pointillé = Ø90 mm).', 8.5);
     page.quads(quads.map(T));
     page.lineWidth(0.2); page.strokeGray(0.55); page.dash(1.5, 1.5);
     if (board.paper.shape === 'disc') page.circle(cx, cy, board.paper.radius, 'S');

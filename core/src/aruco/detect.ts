@@ -340,7 +340,7 @@ export function detectMarkers(imgFull: GrayImage, dict: Dictionary, opts: Detect
         const dx = qf[2 * i] - gcx, dy = qf[2 * i + 1] - gcy, L = Math.hypot(dx, dy) || 1;
         qf[2 * i] += dx / L * grow; qf[2 * i + 1] += dy / L * grow;
       }
-      let refined = qf;
+      let refined: Float64Array = qf;
       if (opts.refine !== false) {
         const r = refineQuadLines(imgFull, qf);
         if (r) refined = r;

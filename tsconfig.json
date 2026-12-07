@@ -14,8 +14,7 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "types": ["vite/client", "node"],
-    "baseUrl": ".",
-    "paths": { "@core/*": ["core/src/*"] }
+    "paths": { "@core/*": ["./core/src/*"] }
   },
   "include": ["app/src", "core/src", "tests", "tools", "vite.config.ts"]
 }

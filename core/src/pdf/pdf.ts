@@ -20,6 +20,7 @@ export class PdfPage {
   constructor(public widthMm: number, public heightMm: number) {}
   private raw(s: string) { this.ops.push(Array.from(new TextEncoder().encode(s + '\n'))); }
   fillGray(g: number) { this.raw(`${f(g)} g`); }
+  fillRGB(r: number, g: number, b: number) { this.raw(`${f(r)} ${f(g)} ${f(b)} rg`); }
   strokeGray(g: number) { this.raw(`${f(g)} G`); }
   lineWidth(mm: number) { this.raw(`${f(mm * PT)} w`); }
   dash(on: number, off: number) { this.raw(`[${f(on * PT)} ${f(off * PT)}] 0 d`); }
