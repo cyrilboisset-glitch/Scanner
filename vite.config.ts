@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { readdirSync, statSync, writeFileSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -12,7 +12,7 @@ function offlineServiceWorker(): Plugin {
   return {
     name: 'scanner-sw',
     apply: 'build',
-    configResolved(c) { outDir = join(c.root, c.build.outDir); },
+    configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
     closeBundle() {
       const files: string[] = [];
       const walk = (d: string) => {

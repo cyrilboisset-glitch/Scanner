@@ -32,6 +32,9 @@ function scalePage(title: string, extra: string[]): PdfPage {
 }
 
 /** PDF A4 : page 1 = planche (échelle exacte), page 2 = contrôle d'échelle. */
+/** Teinte de la zone libre (RVB 0..1) quand l'option « zone colorée » est choisie : la segmentation s'appuie dessus. */
+export const ZONE_TINT: [number, number, number] = [0.35, 0.75, 0.35];
+
 export interface PdfOptions {
   /** couleur de la zone libre (RVB 0..1) pour faciliter le détourage ; null = blanc */
   tint?: [number, number, number] | null;

@@ -13,6 +13,8 @@ export async function initManifold(loader: () => Promise<ManifoldModule>): Promi
   wasm = m;
 }
 export const manifoldReady = () => wasm !== null;
+/** Accès au module manifold-3d initialisé (pour construire des pièces paramétriques). */
+export function manifoldModule(): ManifoldModule { if (!wasm) throw new Error('manifold-3d non initialisé'); return wasm; }
 function W(): ManifoldModule { if (!wasm) throw new Error('manifold-3d non initialisé'); return wasm; }
 
 /** TriMesh → Manifold (soude les sommets confondus ; lève une erreur si le maillage n'est pas manifold). */

@@ -153,3 +153,20 @@ describe('PnP planaire', () => {
     expect(r.rms).toBeLessThan(0.4);
   });
 });
+
+import { footprintRect, sliceDiameter, makeTestCube, makeSteppedCylinder, TEST_STEPPED, meshVolume as mvol, meshHealth as mhealth } from '@core/index';
+describe('mesures et pièces de test', () => {
+  it('rectangle minimal d’un cube tourné et diamètres de coupe du cylindre étagé', async () => {
+    const a = 0.4;
+    const cube = makeTestCube(30);
+    const rot = { positions: new Float32Array(cube.positions), indices: cube.indices };
+    for (let i = 0; i < rot.positions.length; i += 3) { const x = rot.positions[i], y = rot.positions[i + 1]; rot.positions[i] = x * Math.cos(a) - y * Math.sin(a); rot.positions[i + 1] = x * Math.sin(a) + y * Math.cos(a); }
+    const r = footprintRect(rot);
+    expect(r.length).toBeCloseTo(30, 3); expect(r.width).toBeCloseTo(30, 3); expect(r.height).toBeCloseTo(30, 3);
+    const wasm = (await import('manifold-3d')).default; await initManifold(() => wasm());
+    const cyl = makeSteppedCylinder();
+    expect(mhealth(cyl).watertight).toBe(true);
+    for (const s of TEST_STEPPED.slices) { const d = sliceDiameter(cyl, s.z)!; expect(Math.abs(d.diameter - s.d)).toBeLessThan(0.08); }
+    expect(mvol(cyl)).toBeGreaterThan(20000);
+  });
+});

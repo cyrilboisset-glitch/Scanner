@@ -23,3 +23,5 @@ export * from './mesh/metrics';
 export * from './mesh/bvh';
 export * from './mesh/ops';
 export * from './io';
+export * from './mesh/measure';
+export * from './mesh/testparts';
