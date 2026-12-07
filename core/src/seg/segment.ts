@@ -158,7 +158,8 @@ export function segmentView(view: SegView, board: Board, params: SegParams, ctx:
     (near[p] ? nearIdx : farIdx).push(p);
   }
   let bgSamp = collect(rgb, nearIdx, 9000, rnd);
-  if (farIdx.length) {
+  // fond lointain (ciel, décor) seulement si l'anneau proche manque d'échantillons : sinon il « explique » les pièces grises
+  if (farIdx.length && nearIdx.length < 2500) {
     const far = collect(rgb, farIdx, 4000, rnd);
     const m = new Float32Array(bgSamp.length + far.length); m.set(bgSamp); m.set(far, bgSamp.length); bgSamp = m;
   }
@@ -175,8 +176,8 @@ export function segmentView(view: SegView, board: Board, params: SegParams, ctx:
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const p = y * w + x; if (allowed[p] && tintLike(p)) tl.push(p); }
     if (tl.length > 100) {
       const s0 = collect(rgb, tl, 5000, rnd);
-      const aug = new Float32Array(s0.length * 3);
-      [0.5, 0.72, 0.9].forEach((f, k) => { for (let i = 0; i < s0.length; i++) aug[k * s0.length + i] = s0[i] * f; });
+      const aug = new Float32Array(s0.length);
+      [0.6].forEach((f, k) => { for (let i = 0; i < s0.length; i++) aug[k * s0.length + i] = s0[i] * f; });
       const m = new Float32Array(bgSamp.length + s0.length + aug.length); m.set(bgSamp); m.set(s0, bgSamp.length); m.set(aug, bgSamp.length + s0.length); bgSamp = m;
     }
   }
@@ -192,12 +193,13 @@ export function segmentView(view: SegView, board: Board, params: SegParams, ctx:
   if (strokeBg.length) { const s = collect(rgb, strokeBg, 2000, rnd); const m = new Float32Array(bgSamp.length + s.length); m.set(bgSamp); m.set(s, bgSamp.length); bgSamp = m; }
 
   let gB: GMM = fitGMM(bgSamp, 6, 8, 1);
-  // seuil de nouveauté
+  // seuil de nouveauté : percentile 97 % du fond + marge (un seuil plus haut ratait les flancs sombres, peu différents du fond en couleur ;
+  // les graines d'objet sont ensuite affinées par les tours de type GrabCut)
   const nll = (g: GMM, p: number) => gmmNLL(g, rgb[3 * p], rgb[3 * p + 1], rgb[3 * p + 2]);
   const bn: number[] = [];
   for (let i = 0; i < bgSamp.length / 3; i += 3) bn.push(gmmNLL(gB, bgSamp[3 * i], bgSamp[3 * i + 1], bgSamp[3 * i + 2]));
   bn.sort((a, b) => a - b);
-  const tau = bn[Math.floor(bn.length * 0.995)] + 2.5;
+  const tau = bn[Math.floor(bn.length * 0.97)] + 0.5;
 
   // ---- échantillons d'objet initiaux ----
   const inIdx: number[] = [];

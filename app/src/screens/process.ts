@@ -79,7 +79,13 @@ export default async function processScreen(ctx: Ctx): Promise<Mounted> {
   function renderReport(a: AnalyzeResult) {
     const usable = a.reports.filter((r) => r.info.usable).length;
     const reasons = new Map<string, number>(); a.reports.forEach((r) => { if (!r.info.usable) reasons.set(r.info.reason ?? 'inconnue', (reasons.get(r.info.reason ?? 'inconnue') ?? 0) + 1); });
+    const els = a.reports.filter((r) => r.selected).map((r) => r.info.elevation);
+    const maxEl = Math.max(...els), minEl = Math.min(...els);
+    const advice: [string, 'err' | 'warn'][] = [];
+    if (els.length && maxEl < 45) advice.push([`Aucune vue au-dessus de ${Math.round(maxEl)}° : le dessus de la pièce sera mal défini (forme aberrante possible). Refaites un tour à 60–70°.`, 'err']);
+    if (els.length && minEl > 30) advice.push([`Aucune vue sous ${Math.round(minEl)}° : la hauteur de la pièce sera surestimée. Ajoutez un tour à 15–20°.`, 'warn']);
     out.append(h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Qualité des images'),
+      ...advice.map(([t, k]) => h('p', { class: 'badge ' + k, style: 'display:block;white-space:normal' }, t)),
       h('p', null, `${usable} image(s) exploitable(s) sur ${a.reports.length} ; ${a.selected.length} retenue(s) pour la reconstruction. Couverture du dôme : ${Math.round(a.coverage.overall * 100)} %.`),
       reasons.size ? h('ul', { class: 'tight' }, [...reasons].map(([k, v]) => h('li', null, `${v} image(s) rejetée(s) : ${k}`))) : null,
       a.coverage.overall < 0.5 ? h('p', { class: 'badge warn' }, 'Couverture faible : refaites un tour à une autre hauteur pour de meilleurs résultats.') : null,

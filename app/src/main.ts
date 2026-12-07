@@ -61,12 +61,17 @@ async function render() {
     clear(main); main.append(m.el); current = m; main.scrollTop = 0;
   } catch (e) {
     if (my !== token) return;
+    // Nouvelle version déployée pendant que la page était ouverte : un module de l'ancien build n'existe plus → recharger une fois.
+    if (/dynamically imported module|Importing a module script failed|error loading dynamically/i.test((e as Error).message) && !sessionStorage.getItem('reloaded-for-update')) {
+      sessionStorage.setItem('reloaded-for-update', '1'); location.reload(); return;
+    }
     clear(main);
     main.append(h('div', { class: 'card err' }, h('h3', null, 'Une erreur est survenue'), h('p', null, (e as Error).message), h('a', { class: 'btn', href: '#/accueil' }, 'Retour à l’accueil')));
     console.error(e);
   }
 }
 window.addEventListener('hashchange', render);
+window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem('reloaded-for-update'), 5000));
 
 (async () => {
   const s = await settings.get().catch(() => null);

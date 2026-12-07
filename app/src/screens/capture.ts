@@ -126,16 +126,17 @@ export default async function capture(ctx: Ctx): Promise<Mounted> {
   }
 
   function guidance(): { text: string; kind: '' | 'ok' | 'warn' | 'err' } | null {
-    const cov = domeCoverage(infos);
     if (!frames.length) return null;
-    const lowest = cov.perLevel.map((v, i) => [v, i] as const);
-    const done = cov.perLevel.filter((v) => v > 0.6).length;
-    if (done >= 2 && cov.overall > 0.6 && frames.length >= 30) return { text: 'Couverture suffisante : vous pouvez terminer', kind: 'ok' };
-    const levelNames = ['très bas (10–30°)', 'moyen (30–50°)', 'haut (50–65°)', 'quasi vertical (65–85°)'];
-    const cur = cov.perLevel.findIndex((v) => v < 0.8);
-    if (cur >= 0 && cov.perLevel[cur] > 0.8) return null;
-    const miss = lowest.filter(([v]) => v < 0.5).map(([, i]) => i);
-    if (cov.perLevel.some((v) => v > 0.8) && miss.length) return { text: `Tour terminé : changez la hauteur de la caméra (niveau ${levelNames[miss[0]]})`, kind: 'warn' };
+    const cov = domeCoverage(infos);
+    const filled = cov.perLevel.filter((v) => v >= 0.6).length;
+    if (filled >= 2 && frames.length >= 30 && cov.overall >= 0.6) return { text: 'Couverture suffisante : vous pouvez terminer', kind: 'ok' };
+    const names = ['très bas (10–30°)', 'moyen (30–50°)', 'haut (50–65°)', 'quasi vertical (65–85°)'];
+    const bins = cov.elBins;
+    const level = cur ? bins.findIndex((b, i) => i < bins.length - 1 && cur!.el >= b && cur!.el < bins[i + 1]) : -1;
+    if (level >= 0 && cov.perLevel[level] >= 0.85) {
+      const missing = cov.perLevel.map((v, i) => [v, i] as const).filter(([v]) => v < 0.5).map(([, i]) => i);
+      if (missing.length) return { text: `Tour terminé : changez la hauteur de la caméra (niveau ${names[missing[0]]})`, kind: 'warn' };
+    }
     return null;
   }
 
