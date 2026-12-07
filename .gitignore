@@ -1,0 +1,8 @@
+node_modules
+dist
+out
+*.log
+.DS_Store
+tests/e2e/out
+android/app/build
+android/.gradle
