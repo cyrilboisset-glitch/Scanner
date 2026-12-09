@@ -1,3 +1,4 @@
+import { isNative, nativeShareFile } from './native';
 /** Petit utilitaire DOM (sans framework). */
 type Child = Node | string | number | null | undefined | false | Child[];
 type Props = Record<string, unknown> & { class?: string; style?: Partial<CSSStyleDeclaration> | string; on?: Record<string, (e: Event) => void> };
@@ -60,6 +61,7 @@ export async function promptDialog(title: string, label: string, value = ''): Pr
 
 export function fmt(n: number, d = 2) { return Number.isFinite(n) ? n.toFixed(d).replace('.', ',') : '—'; }
 export function download(name: string, data: Uint8Array | Blob | string, type = 'application/octet-stream') {
+  if (isNative()) { nativeShareFile(name, data instanceof Blob ? data : new Blob([data as BlobPart], { type })).then(() => toast(`${name} : feuille de partage ouverte`, 'ok'), (e) => toast('Enregistrement impossible : ' + (e as Error).message, 'error')); return; }
   const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data as BlobPart], { type }));
   const a = h('a', { href: url, download: name });
   document.body.appendChild(a); a.click(); a.remove();
@@ -68,6 +70,7 @@ export function download(name: string, data: Uint8Array | Blob | string, type = 
 /** Partage natif (feuille de partage du téléphone) si disponible, sinon téléchargement. */
 export async function shareOrDownload(name: string, data: Uint8Array | Blob, type = 'application/octet-stream'): Promise<'partagé' | 'téléchargé'> {
   const blob = data instanceof Blob ? data : new Blob([data as BlobPart], { type });
+  if (isNative()) { await nativeShareFile(name, blob); return 'partagé'; }
   const file = new File([blob], name, { type });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.canShare && nav.canShare({ files: [file] }) && typeof navigator.share === 'function') {

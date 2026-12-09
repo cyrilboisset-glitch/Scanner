@@ -1,6 +1,7 @@
 import './style.css';
 import { h, clear, toast } from './lib/dom';
 import { settings, requestPersistence } from './lib/storage';
+import { isNative } from './lib/native';
 
 export interface Ctx { params: Record<string, string>; setTitle(t: string): void; go(path: string): void }
 export interface Mounted { el: HTMLElement; destroy?: () => void }
@@ -77,7 +78,7 @@ window.addEventListener('load', () => setTimeout(() => sessionStorage.removeItem
   const s = await settings.get().catch(() => null);
   applyTheme(s?.theme ?? 'auto');
   requestPersistence().catch(() => undefined);
-  if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  if ('serviceWorker' in navigator && import.meta.env.PROD && !isNative()) { // dans l'APK, les fichiers sont déjà embarqués
     navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker non enregistré', e));
   }
   window.addEventListener('unhandledrejection', (e) => { toast('Erreur : ' + ((e.reason as Error)?.message ?? e.reason), 'error'); });

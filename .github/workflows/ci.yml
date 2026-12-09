@@ -75,9 +75,46 @@ jobs:
             out/e2e/*.png
           retention-days: 14
 
+  apk:
+    name: APK Android (Capacitor)
+    needs: verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - name: Build web + synchronisation Capacitor
+        run: npm run build && npx cap sync android
+      - name: Compilation de l'APK signé
+        working-directory: android
+        env:
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Vérification de l'APK
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          "$BT/apksigner" verify --verbose "$APK"
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package|uses-permission"
+          cp "$APK" scan3d.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: scan3d.apk
+          retention-days: 30
+
   deploiement:
     name: Déploiement GitHub Pages
-    needs: [verifier, e2e]
+    needs: [verifier, e2e, apk]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -90,6 +127,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: dist
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
           path: dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

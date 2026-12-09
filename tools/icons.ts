@@ -29,3 +29,14 @@ for (const [name, size, mk] of [['icon-192', 192, false], ['icon-512', 512, fals
   writePNG(`app/public/icons/${name}.png`, draw(size, mk), size, size, 3);
 }
 console.log('icônes générées');
+
+// Icônes Android (Capacitor) : lanceur carré/rond (48 dp) et premier plan adaptatif (108 dp), fond sombre uni.
+const DENS: [string, number][] = [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]];
+for (const [d, k] of DENS) {
+  const dir = `android/app/src/main/res/mipmap-${d}`;
+  const l = Math.round(48 * k), f = Math.round(108 * k);
+  writePNG(`${dir}/ic_launcher.png`, draw(l, true), l, l, 3);
+  writePNG(`${dir}/ic_launcher_round.png`, draw(l, true), l, l, 3);
+  writePNG(`${dir}/ic_launcher_foreground.png`, draw(f, true), f, f, 3);
+}
+console.log('icônes Android générées');

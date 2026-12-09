@@ -69,9 +69,17 @@ Le décodage des images se fait dans le Worker (`createImageBitmap` + `Offscreen
 
 **Reprise :** chaque image est écrite sur disque dès sa prise ; la session est resauvegardée toutes les 5 images ; « Reprendre la capture » recharge la couverture déjà obtenue.
 
-## 7. Bonus APK (Capacitor/CameraX)
+## 7. APK Android (Capacitor)
 
-**Non réalisé.** Le critère « seulement si tout le reste est validé » n'est pas rempli : ni SDK Android ni appareil dans l'environnement, donc impossible de compiler ou tester un APK honnêtement. La PWA installable couvre le besoin (cf. README). Si l'étape suivante est pertinente : envelopper `dist/` avec Capacitor et exposer CameraX (verrouillage de focus fiable) via un plugin ; le cœur n'a pas à changer.
+**Réalisé.** `android/` est un projet Capacitor 7 qui embarque `dist/` dans une WebView (`https://localhost`, contexte sécurisé : caméra, OPFS, workers et WASM fonctionnent comme dans Chrome). Le cœur et l'interface ne changent pas.
+
+- **Caméra** : `getUserMedia` dans la WebView ; Capacitor demande la permission Android `CAMERA` au premier accès. Pas de plugin CameraX : le verrouillage de mise au point/exposition dépend de ce que la WebView expose (même détection de capacités et mêmes replis que sur le web). Un plugin CameraX reste l'évolution naturelle si le verrouillage est insuffisant sur le Xiaomi 14T.
+- **Export de fichiers** : les liens `download` sur blob ne marchent pas dans une WebView. `app/src/lib/native.ts` écrit le fichier dans le cache de l'application (par morceaux de 768 Ko, le pont natif supporte mal les très grosses chaînes) puis ouvre la feuille de partage Android (`@capacitor/filesystem` + `@capacitor/share`). Testé en navigateur avec un pont Capacitor simulé ; **non testé sur appareil**.
+- **Service worker** désactivé dans l'APK (fichiers déjà embarqués ; évite les caches périmés après une mise à jour d'APK).
+- **Signature** : `android/app/scanner.keystore` (mot de passe `scanner3d`) est **versionné volontairement** : toutes les compilations (locale, CI) ont la même signature, donc les mises à jour s'installent par-dessus. C'est une clé de loisir **publique** : ne pas l'utiliser pour le Play Store (créer alors une clé privée et la fournir à la CI par secret).
+- **Version** : `versionCode` = numéro d'exécution de la CI (`APP_VERSION_CODE`), 1 en local.
+- **Construction dans l'environnement de développement** : SDK Android installé via `sdkmanager` (plateforme 35, build-tools 35.0.0) ; Maven Central renvoyait des 429, la compilation locale a utilisé le miroir de Google pour Maven Central via un script d'initialisation Gradle hors dépôt. La CI GitHub utilise les dépôts normaux.
+- **Pas d'émulateur** (pas de KVM) : l'APK a été compilé, signé et inspecté (`apksigner`, `aapt2`) mais **jamais exécuté** ici. La validation réelle est dans `docs/TESTS_TERRAIN.md` (section K).
 
 ## 8. Déploiement
 

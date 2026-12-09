@@ -94,5 +94,19 @@ Seuils visés : écart < 0,5 mm sur les cotes horizontales, hauteur surestimée 
 |---|---|---|
 | J1 | Imprimer le scan ; comparer aux cotes de la pièce d'origine | écart = ____ mm |
 
+## K. Spécifique à l'APK Android
+| # | Test | Attendu | Constaté |
+|---|---|---|---|
+| K1 | Installer `scan3d.apk` | Installation OK (autoriser les sources inconnues), icône « Scan 3D » | |
+| K2 | Premier lancement → Étalonner → « Démarrer la caméra » | Demande d'autorisation caméra Android, flux vidéo visible | |
+| K3 | Mode avion, relancer l'appli | Tous les écrans s'ouvrent (fichiers embarqués) | |
+| K4 | Outils → Pièces de test → Télécharger STL | Feuille de partage Android ; enregistrer dans Fichiers ; le STL s'ouvre dans le slicer | |
+| K5 | Bibliothèque → Exporter le paquet de capture (≈ 20 Mo) | Feuille de partage, fichier complet (taille cohérente), réimportable | |
+| K6 | Importer une vidéo / des photos / un STL depuis la galerie ou Fichiers | Le sélecteur Android s'ouvre, le fichier est traité | |
+| K7 | Capture 90 s puis traitement « Standard » | Pas de fermeture de l'appli (mémoire WebView) ; noter temps et pic mémoire | |
+| K8 | Bouton Retour d'Android | Revient à l'écran précédent, quitte à l'accueil | |
+| K9 | Voix française (Réglages → voix) | Voix audible ; sinon noter « absente » (la synthèse vocale dépend de la WebView) | |
+| K10 | Verrouillage mise au point / exposition | Noter ce que la page Étalonnage rapporte (verrouillé / indisponible) | |
+
 ## Comment rapporter
 Notez pour chaque ligne ✓ / ✗ et la valeur. Pour tout échec : capture d'écran + texte du message d'erreur + (si possible) le paquet de capture exporté (Bibliothèque → Exporter le paquet), qui permet de rejouer le traitement ici.

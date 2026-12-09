@@ -11,6 +11,18 @@ Posez une pièce sur une **planche de repères imprimée**, filmez-la (ou photog
 
 ## 1. Installer l'application sur le téléphone
 
+### Option A — APK Android (recommandé pour tester)
+
+Fichier : [`releases/scan3d.apk`](releases/scan3d.apk) (version « 1.0 »). Une fois la branche fusionnée dans `main`, la CI reconstruit l'APK à chaque commit et le publie aussi à côté de l'application : `https://cyrilboisset-glitch.github.io/Scanner/scan3d.apk`.
+
+1. Copiez l'APK sur le téléphone (ou téléchargez-le depuis GitHub).
+2. Ouvrez-le ; si Android le demande, autorisez « Installer des applications inconnues » pour l'application qui l'a ouvert (Fichiers, Chrome…). Play Protect peut avertir : l'APK est signé avec une clé de loisir, pas publiée sur le Play Store.
+3. Au premier lancement, autorisez la **caméra**. Les exports (STL, PDF, paquet de capture) ouvrent la **feuille de partage Android** : choisissez « Fichiers » / Drive / votre slicer.
+
+L'APK embarque l'application web (aucun réseau nécessaire) dans une WebView Android via Capacitor : mêmes écrans, mêmes calculs. Mise à jour : installez simplement un APK plus récent par-dessus (même clé de signature).
+
+### Option B — Application web installable (PWA)
+
 1. Ouvrez l'adresse de l'application dans **Chrome (Android)** : `https://cyrilboisset-glitch.github.io/Scanner/` (voir « Publication » plus bas si la page n'existe pas encore).
 2. Menu ⋮ → **Installer l'application** (ou « Ajouter à l'écran d'accueil »). Elle s'ouvre ensuite en plein écran, même sans réseau.
 3. Au premier lancement, autorisez la **caméra**. Dans *Outils → Réglages*, vérifiez que le stockage est « persistant » (sinon le navigateur peut effacer vos captures).
@@ -90,6 +102,7 @@ npm test             # tests unitaires et d'intégration (Vitest, cœur testé s
 npm run lint && npm run typecheck
 npm run build        # PWA dans dist/
 npm run test:e2e     # Playwright + Chromium avec caméra simulée (build requis)
+npm run apk          # APK signé → android/app/build/outputs/apk/release/app-release.apk (JDK 21 + SDK Android 35)
 npm run precision    # mesures de précision synthétiques → docs/PRECISION.md
 node --import tsx tools/detectability.ts   # simulation de détectabilité des repères
 npm run licenses     # THIRD_PARTY_LICENSES.txt
